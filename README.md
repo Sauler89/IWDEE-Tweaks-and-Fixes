@@ -1,6 +1,6 @@
 # IWDEE Tweaks and Fixes
 
-**Stable release v0.4**
+**Stable release v0.4.1**
 
 A WeiDU mod for **Icewind Dale: Enhanced Edition** that adds selected BG2-style features, compatibility fixes and convenience tweaks, with a focus on **Infinity UI++** and modded IWDEE installations.
 
@@ -50,7 +50,11 @@ Gives **Fighter/Mage/Thief** and **Fighter/Mage/Cleric** dedicated HLA tables wi
 An XP-cap removal is recommended for normal access to the highest-level abilities.
 
 ### 2. Thief Skill Points in Multiples of Five
-Makes Thief skill assignment work in steps of **5 points** and rounds `THIEFSKL.2DA` awards to multiples of five.
+Makes Thief skill assignment work in steps of **up to 5 points**, checking the remaining pool, the native minimum and a conservative **250-point allocation ceiling** after each single-point operation. A partial step spends the final 1–4 points or stops at the ceiling.
+
+Also fixes Infinity UI++'s temporary creation-screen allocation: large point pools are distributed across eligible skills and refunded exactly on the proficiency page, rather than overflowing the first skill. `THIEFSKL.2DA` awards are rounded by their named columns; negative sentinel values and other columns are preserved.
+
+Prevents new allocation overflows; it does not reconstruct skill values already corrupted in a saved character. If every available skill has reached the ceiling and the pool still exceeds capacity, creation remains on the skill page instead of forcing an overflowing allocation.
 
 **Do not combine with:** SCS #4115.
 
@@ -115,12 +119,16 @@ Adds a reusable **Chromatic Dye Kit** to Pomab's store in Easthaven. Right-click
 
 - Install **Infinity UI++ first**.
 - Install class/kit overhauls before component #0 if you want their final HLA tables detected.
-- Skills and Abilities #710/#720 are supported; skip #730 when using component #0.
+- Skills and Abilities **#710/#720** are supported; skip **#730** when using component #0. Install #0 before #710/#720 to provide their IWDEE HLA marker, then install #1 after the HLA additions to preserve the final class tables.
+- The attached S&A v6.2 build's **3.5 Edition Feat System (#600)** is supported. When #600 is already installed, #0 preserves its disabled native HLA progression/button and #0/#1/#4 refresh its installed HLA catalog. Components #1/#4 also recognize #600 when the older HLA marker is absent.
+- If #600 is installed or reinstalled after the HLA changes, reinstall #1 after it to refresh the final HLA catalog. The feat system's own requirement to start a new game still applies.
+- Component #1 clones each triple class's active HLA route, preserves S&A/custom additions, avoids duplicate new abilities and moves empty end-of-list rows after all real abilities.
 - If using Skills and Abilities #131, install it before component #4.
 - Bardic Wonders is optional for the mod as a whole; it is required only for component #5.
 - Install component #4 after mods that alter Bard Song selectors or `SPCL920.SPL`.
 - Install component #9 after mods that add or replace retail stores.
-- See `CHANGELOG.txt` for version history and `THIRD_PARTY.md` for detailed credits and attribution.
+- To update an existing installation, keep the existing WeiDU `backup` directory, copy in the updated mod files and use WeiDU's Reinstall option for the affected components. Reinstall #0 (or variant #8), #1 and #2 when present; reinstall #4 after S&A #131 if that integration is used.
+- The [compatibility audit](docs/compatibility-audit-2026-11-19.md) identifies the source revisions, verification results and remaining in-game checks. See `CHANGELOG.txt` for version history and `THIRD_PARTY.md` for detailed credits and attribution.
 
 ## Credits and attribution
 

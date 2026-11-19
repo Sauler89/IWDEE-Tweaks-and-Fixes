@@ -1,0 +1,151 @@
+// Definitions are loaded for every component, including independent installs.
+OUTER_SET iwtf_sa_feats = MOD_IS_INSTALLED ~skills-and-abilities/skills-and-abilities.tp2~ 600
+
+DEFINE_PATCH_FUNCTION IWTF_COMPACT_HLA_TABLE BEGIN
+  COUNT_2DA_COLS iwtf_compact_cols
+  PATCH_IF (iwtf_compact_cols != 10) BEGIN
+    PATCH_FAIL ~Unsupported HLA table layout; expected the nine named policy columns and a row label.~
+  END
+  COUNT_2DA_ROWS iwtf_compact_cols iwtf_compact_rows
+  SET iwtf_compact_blanks = 0
+  FOR (iwtf_compact_row = iwtf_compact_rows - 1; iwtf_compact_row >= 0; --iwtf_compact_row) BEGIN
+    READ_2DA_ENTRY iwtf_compact_row 1 iwtf_compact_cols iwtf_compact_ability
+    PATCH_IF (~%iwtf_compact_ability%~ STRING_EQUAL ~*~) BEGIN
+      REMOVE_2DA_ROW iwtf_compact_row iwtf_compact_cols
+      SET iwtf_compact_rows -= 1
+      SET iwtf_compact_blanks += 1
+    END
+  END
+  // The engine treats the first empty ABILITY as the end of the list. Keep
+  // all real abilities before it, including additions made by other mods.
+  SET iwtf_compact_blanks = (iwtf_compact_blanks > 0) ? iwtf_compact_blanks : 1
+  FOR (iwtf_compact_blank = 0; iwtf_compact_blank < iwtf_compact_blanks; ++iwtf_compact_blank) BEGIN
+    INSERT_2DA_ROW iwtf_compact_rows 10 ~IWTF_END%iwtf_compact_blank% * * * * * * * * *~
+    SET iwtf_compact_rows += 1
+  END
+END
+
+DEFINE_PATCH_FUNCTION IWTF_ADD_TRIPLE_HLA
+  STR_VAR ability = ~~ minimum = ~32~ requires = ~*~ excludes = ~*~ alignment = ~*~
+BEGIN
+  COUNT_2DA_ROWS 10 iwtf_add_rows
+  SET iwtf_add_found = 0
+  SET iwtf_add_at = iwtf_add_rows
+  FOR (iwtf_add_row = 0; iwtf_add_row < iwtf_add_rows; ++iwtf_add_row) BEGIN
+    READ_2DA_ENTRY iwtf_add_row 1 10 iwtf_add_action
+    PATCH_IF (~%iwtf_add_action%~ STRING_EQUAL_CASE ~%ability%~) BEGIN SET iwtf_add_found = 1 END
+    PATCH_IF (~%iwtf_add_action%~ STRING_EQUAL ~*~) AND (iwtf_add_at = iwtf_add_rows) BEGIN SET iwtf_add_at = iwtf_add_row END
+  END
+  PATCH_IF NOT iwtf_add_found BEGIN
+    INSERT_2DA_ROW iwtf_add_at 10 ~IWTF_%ability% %ability% * * %minimum% 99 1 %requires% %excludes% %alignment%~
+  END
+END
+
+// S&A #600 snapshots HLA tables when it installs. Refresh the policy portion
+// after this mod changes tables or spell descriptions, retaining its class
+// and kit symbol maps. No runtime or source files belonging to S&A are needed.
+DEFINE_ACTION_FUNCTION IWTF_REFRESH_FEAT_HLAS BEGIN
+  ACTION_IF iwtf_sa_feats BEGIN
+    ACTION_IF NOT FILE_EXISTS ~EEex_scripts/MOF_InstalledHLA.lua~ BEGIN
+      FAIL ~Skills and Abilities #600 is installed but MOF_InstalledHLA.lua is missing. Reinstall its feat system before changing HLA tables.~
+    END
+    ACTION_CLEAR_ARRAY iwtf_snapshot_tables
+    ACTION_CLEAR_ARRAY iwtf_snapshot_bindings
+    ACTION_CLEAR_ARRAY iwtf_snapshot_seen
+    APPEND_OUTER ~EEex_scripts/MOF_InstalledHLA.lua~ ~
+-- IWDEE Tweaks and Fixes: refresh installed HLA policies.
+SAF_InstalledHLA.bindings = {}
+SAF_InstalledHLA.tables = {}
+SAF_InstalledHLA.abilities = {}
+~
+    COPY_EXISTING ~LUABBR.2DA~ ~override~
+      COUNT_2DA_ROWS 2 iwtf_snapshot_routes
+      // Minimum width two includes the signature (2DA V1.0). Exclude that
+      // signature explicitly; all actual class rows, including Mage, remain.
+      FOR (iwtf_snapshot_route = 0; iwtf_snapshot_route < iwtf_snapshot_routes; ++iwtf_snapshot_route) BEGIN
+        READ_2DA_ENTRY iwtf_snapshot_route 0 2 iwtf_snapshot_class
+        READ_2DA_ENTRY iwtf_snapshot_route 1 2 iwtf_snapshot_abbr
+        TO_UPPER iwtf_snapshot_class
+        TO_UPPER iwtf_snapshot_abbr
+        PATCH_IF NOT ((~%iwtf_snapshot_class%~ STRING_EQUAL ~2DA~) AND
+                      (~%iwtf_snapshot_abbr%~ STRING_EQUAL ~V1.0~)) AND
+                     NOT (~%iwtf_snapshot_abbr%~ STRING_EQUAL ~*~) BEGIN
+          PATCH_IF (~%iwtf_snapshot_class%~ STRING_MATCHES_REGEXP "^[A-Z0-9_#!~-]+$" != 0) OR
+                   (~%iwtf_snapshot_abbr%~ STRING_MATCHES_REGEXP "^[A-Z0-9_#!~-]+$" != 0) BEGIN
+            PATCH_FAIL ~Unsupported class/table identifier in the installed HLA routes: %iwtf_snapshot_class% / %iwtf_snapshot_abbr%.~
+          END
+          PATCH_IF VARIABLE_IS_SET $iwtf_snapshot_bindings("%iwtf_snapshot_class%") BEGIN
+            PATCH_FAIL ~Duplicate class binding in LUABBR.2DA.~
+          END
+          SET $iwtf_snapshot_bindings("%iwtf_snapshot_class%") = 1
+          SPRINT $iwtf_snapshot_tables("LU%iwtf_snapshot_abbr%") ~1~
+          INNER_ACTION BEGIN
+            APPEND_OUTER ~EEex_scripts/MOF_InstalledHLA.lua~ ~SAF_InstalledHLA.bindings['%iwtf_snapshot_class%']='LU%iwtf_snapshot_abbr%.2DA'~
+          END
+        END
+      END
+    BUT_ONLY
+    ACTION_PHP_EACH iwtf_snapshot_tables AS iwtf_snapshot_table => iwtf_snapshot_unused BEGIN
+      COPY_EXISTING ~%iwtf_snapshot_table%.2DA~ ~override~
+        COUNT_2DA_COLS iwtf_snapshot_cols
+        PATCH_IF (iwtf_snapshot_cols != 10) BEGIN PATCH_FAIL ~Unsupported HLA policy layout while refreshing S&A's feat catalog.~ END
+        SET iwtf_snapshot_col = 0
+        PATCH_FOR_EACH iwtf_snapshot_expected IN ABILITY ICON STRREF MIN_LEV MAX_LEVEL NUM_ALLOWED PREREQUISITE EXCLUDED_BY ALIGNMENT_RESTRICT BEGIN
+          READ_2DA_ENTRY 0 iwtf_snapshot_col 9 iwtf_snapshot_header
+          PATCH_IF NOT (~%iwtf_snapshot_header%~ STRING_EQUAL_CASE ~%iwtf_snapshot_expected%~) BEGIN
+            PATCH_FAIL ~Unsupported HLA policy header while refreshing S&A's feat catalog.~
+          END
+          SET iwtf_snapshot_col += 1
+        END
+        INNER_ACTION BEGIN
+          APPEND_OUTER ~EEex_scripts/MOF_InstalledHLA.lua~ ~SAF_InstalledHLA.tables['%iwtf_snapshot_table%.2DA']={entries={}}~
+        END
+        COUNT_2DA_ROWS 10 iwtf_snapshot_rows
+        SET iwtf_snapshot_end = 0
+        FOR (iwtf_snapshot_row = 0; iwtf_snapshot_row < iwtf_snapshot_rows; ++iwtf_snapshot_row) BEGIN
+          READ_2DA_ENTRY iwtf_snapshot_row 1 10 iwtf_snapshot_action
+          TO_UPPER iwtf_snapshot_action
+          PATCH_IF (~%iwtf_snapshot_action%~ STRING_EQUAL ~*~) BEGIN
+            SET iwtf_snapshot_end = 1
+          END ELSE BEGIN
+            PATCH_IF iwtf_snapshot_end BEGIN PATCH_FAIL ~An HLA follows an empty row. Repair the installed HLA table before refreshing the feat catalog.~ END
+            PATCH_IF VARIABLE_IS_SET $iwtf_snapshot_seen("%iwtf_snapshot_table%" "%iwtf_snapshot_action%") BEGIN
+              PATCH_FAIL ~Duplicate HLA action in %iwtf_snapshot_table%: %iwtf_snapshot_action%.~
+            END
+            SET $iwtf_snapshot_seen("%iwtf_snapshot_table%" "%iwtf_snapshot_action%") = 1
+            READ_2DA_ENTRY iwtf_snapshot_row 4 10 iwtf_snapshot_min
+            READ_2DA_ENTRY iwtf_snapshot_row 5 10 iwtf_snapshot_max
+            READ_2DA_ENTRY iwtf_snapshot_row 6 10 iwtf_snapshot_limit
+            READ_2DA_ENTRY iwtf_snapshot_row 7 10 iwtf_snapshot_req
+            READ_2DA_ENTRY iwtf_snapshot_row 8 10 iwtf_snapshot_exclude
+            READ_2DA_ENTRY iwtf_snapshot_row 9 10 iwtf_snapshot_align
+            TO_UPPER iwtf_snapshot_req
+            TO_UPPER iwtf_snapshot_exclude
+            TO_UPPER iwtf_snapshot_align
+            PATCH_FOR_EACH iwtf_snapshot_number IN ~%iwtf_snapshot_min%~ ~%iwtf_snapshot_max%~ ~%iwtf_snapshot_limit%~ BEGIN
+              PATCH_IF (~%iwtf_snapshot_number%~ STRING_MATCHES_REGEXP ~^[0-9]+$~ != 0) BEGIN PATCH_FAIL ~Invalid numeric HLA policy.~ END
+            END
+            PATCH_IF (iwtf_snapshot_max < iwtf_snapshot_min) OR (iwtf_snapshot_limit < 1) BEGIN PATCH_FAIL ~Invalid HLA level range or repeat limit.~ END
+            PATCH_FOR_EACH iwtf_snapshot_field IN ~%iwtf_snapshot_action%~ ~%iwtf_snapshot_req%~ ~%iwtf_snapshot_exclude%~ ~%iwtf_snapshot_align%~ BEGIN
+              PATCH_IF (~%iwtf_snapshot_field%~ STRING_MATCHES_REGEXP "^[A-Z0-9_#!*~-]+$" != 0) BEGIN PATCH_FAIL ~Unsupported HLA policy identifier.~ END
+            END
+            SPRINT iwtf_snapshot_res ~%iwtf_snapshot_action%~
+            INNER_PATCH_SAVE iwtf_snapshot_res ~%iwtf_snapshot_res%~ BEGIN REPLACE_TEXTUALLY ~^\(GA_\|AP_\)~ ~~ END
+            PATCH_IF (~%iwtf_snapshot_res%~ STRING_EQUAL ~%iwtf_snapshot_action%~) BEGIN PATCH_FAIL ~Unsupported HLA grant action.~ END
+            INNER_ACTION BEGIN
+              APPEND_OUTER ~EEex_scripts/MOF_InstalledHLA.lua~ ~do local rows=SAF_InstalledHLA.tables['%iwtf_snapshot_table%.2DA'].entries;rows[#rows+1]={action='%iwtf_snapshot_action%',minimum=%iwtf_snapshot_min%,maximum=%iwtf_snapshot_max%,limit=%iwtf_snapshot_limit%,requires='%iwtf_snapshot_req%',excluded_by='%iwtf_snapshot_exclude%',alignment='%iwtf_snapshot_align%'} end~
+              COPY_EXISTING ~%iwtf_snapshot_res%.SPL~ ~override~
+                READ_LONG 0x08 iwtf_snapshot_name
+                READ_LONG 0x50 iwtf_snapshot_desc
+                INNER_ACTION BEGIN
+                  APPEND_OUTER ~EEex_scripts/MOF_InstalledHLA.lua~ ~SAF_InstalledHLA.abilities['%iwtf_snapshot_action%']={resource='%iwtf_snapshot_res%',spell_available=true,name_strref=%iwtf_snapshot_name%,description_strref=%iwtf_snapshot_desc%}~
+                END
+              BUT_ONLY
+            END
+          END
+        END
+      BUT_ONLY
+    END
+    PRINT ~Updated the Skills and Abilities feat HLA catalog from the final installed tables.~
+  END
+END

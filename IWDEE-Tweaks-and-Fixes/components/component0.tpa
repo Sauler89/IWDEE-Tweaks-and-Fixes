@@ -31,7 +31,9 @@ COPY_EXISTING ~SPCL908.SPL~ ~override~
   SAY NAME2 @11
 
 // Marker used by S&A's paladin HLA handling.
-COPY_EXISTING ~SW1H01.ITM~ ~override/MOIWD01.ITM~
+ACTION_IF NOT FILE_EXISTS_IN_GAME ~MOIWD01.ITM~ BEGIN
+  COPY_EXISTING ~SW1H01.ITM~ ~override/MOIWD01.ITM~
+END
 
 // Same Tempus CLAB-reference correction as S&A 730.
 COPY_EXISTING ~LUABBR.2DA~ ~override~
@@ -43,77 +45,84 @@ COPY_EXISTING ~LUABBR.2DA~ ~override~
 // from other mods are preserved.
 // ----------------------------------------------------------------------
 
-COPY_EXISTING ~LUNUMAB.2DA~ ~override~
-  COUNT_2DA_COLS col_count
-  COUNT_2DA_ROWS col_count rows
-  FOR (index = 0; index < rows; ++index) BEGIN
-    READ_2DA_ENTRY index 0 col_count row_name
+// S&A feats own the advancement budget and deliberately set FIRST_LEVEL
+// to 99. Preserve that suppression instead of awarding native HLAs as well.
+ACTION_IF NOT iwtf_sa_feats BEGIN
+  COPY_EXISTING ~LUNUMAB.2DA~ ~override~
+    COUNT_2DA_COLS col_count
+    COUNT_2DA_ROWS col_count rows
+    FOR (index = 0; index < rows; ++index) BEGIN
+      READ_2DA_ENTRY index 0 col_count row_name
 
-    PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MAGE~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~18~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~20~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~CLERIC~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~22~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~THIEF~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~24~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~BARD~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~24~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~PALADIN~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~18~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~DRUID~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~15~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~RANGER~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~18~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_MAGE~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~14~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_CLERIC~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~41~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_THIEF~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~41~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_MAGE_THIEF~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~41~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MAGE_THIEF~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~41~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~CLERIC_MAGE~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~41~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~CLERIC_THIEF~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~41~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_DRUID~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~41~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_MAGE_CLERIC~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~41~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~CLERIC_RANGER~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~41~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~SORCERER~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~18~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MONK~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~22~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2FIGHTER~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~14~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2MAGE~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~14~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2CLERIC~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~15~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2RANGER~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~13~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2DRUID~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~14~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2THIEF~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~17~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI3FIGHTER~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~12~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI3MAGE~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~13~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI3THIEF~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~15~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI3CLERIC~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~13~
-    END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~SHAMAN~ BEGIN
-      SET_2DA_ENTRY index 1 col_count ~18~
+      PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MAGE~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~18~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~20~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~CLERIC~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~22~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~THIEF~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~24~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~BARD~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~24~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~PALADIN~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~18~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~DRUID~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~15~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~RANGER~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~18~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_MAGE~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~14~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_CLERIC~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~41~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_THIEF~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~41~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_MAGE_THIEF~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~41~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MAGE_THIEF~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~41~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~CLERIC_MAGE~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~41~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~CLERIC_THIEF~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~41~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_DRUID~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~41~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~FIGHTER_MAGE_CLERIC~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~41~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~CLERIC_RANGER~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~41~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~SORCERER~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~18~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MONK~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~22~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2FIGHTER~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~14~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2MAGE~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~14~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2CLERIC~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~15~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2RANGER~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~13~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2DRUID~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~14~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI2THIEF~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~17~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI3FIGHTER~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~12~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI3MAGE~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~13~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI3THIEF~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~15~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~MULTI3CLERIC~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~13~
+      END ELSE PATCH_IF ~%row_name%~ STRING_EQUAL_CASE ~SHAMAN~ BEGIN
+        SET_2DA_ENTRY index 1 col_count ~18~
+      END
     END
-  END
-BUT_ONLY
+  BUT_ONLY
+
+END ELSE BEGIN
+  PRINT ~Skills and Abilities feats detected; preserving their native HLA suppression.~
+END
 
 ACTION_CLEAR_ARRAY iwtf_ranger_clabs
 ACTION_DEFINE_ASSOCIATIVE_ARRAY iwtf_ranger_clabs BEGIN
@@ -272,11 +281,10 @@ END
 COPY_EXISTING ~UI.MENU~ ~override~
   COUNT_REGEXP_INSTANCES ~rgIsIwdHlaEnabled[ %TAB%]*=[ %TAB%]*false~ hla_flag_false
   COUNT_REGEXP_INSTANCES ~rgIsIwdHlaEnabled[ %TAB%]*=[ %TAB%]*true~ hla_flag_true
-  PATCH_IF (hla_flag_false = 1) BEGIN
-    REPLACE_TEXTUALLY ~rgIsIwdHlaEnabled[ %TAB%]*=[ %TAB%]*false~ ~rgIsIwdHlaEnabled = true~
-  END ELSE PATCH_IF (hla_flag_true = 1) BEGIN
-    PATCH_PRINT ~Infinity UI++ IWDEE HLA flag is already enabled; no UI change needed.~
+  PATCH_IF ((hla_flag_false + hla_flag_true) != 1) BEGIN PATCH_FAIL @7 END
+  PATCH_IF iwtf_sa_feats BEGIN
+    REPLACE_TEXTUALLY ~rgIsIwdHlaEnabled[ %TAB%]*=[ %TAB%]*true~ ~rgIsIwdHlaEnabled = false~
   END ELSE BEGIN
-    PATCH_FAIL @7
+    REPLACE_TEXTUALLY ~rgIsIwdHlaEnabled[ %TAB%]*=[ %TAB%]*false~ ~rgIsIwdHlaEnabled = true~
   END
 BUT_ONLY

@@ -40,7 +40,7 @@ Although the radius of the explosion grows as the trap gets more powerful, the p
 @25 = ~Could not find FIGHTER_MAGE_CLERIC in LUABBR.2DA; its HLA table was not rerouted to LUFMC.2DA.~
 @26 = ~Neither LUFMC.2DA nor its Fighter/Cleric source LUFC0.2DA is available. The Fighter/Mage/Cleric HLA table cannot be built safely.~
 @27 = ~Neither LUFMT.2DA nor its Fighter/Thief source LUFT0.2DA is available. The Fighter/Mage/Thief HLA table cannot be built safely.~
-@28 = ~WARNING: Skills and Abilities #710/#720 is already installed. For full integration, install this triple-class component before S&A #710/#720 and then reinstall those S&A components if necessary.~
+@28 = ~Skills and Abilities #710/#720 additions are preserved from the currently routed triple-class HLA tables.~
 @29 = ~LUFMC.2DA was not present; created it dynamically from the installation's current LUFC0.2DA before applying the triple-class HLA expansion.~
 @37 = ~LUFMT.2DA was not present; created it dynamically from the installation's current LUFT0.2DA before applying the triple-class HLA expansion.~
 
@@ -48,7 +48,7 @@ Although the radius of the explosion grows as the trap gets more powerful, the p
 @31 = ~Infinity UI++ must be installed first for this compatibility component.~
 @32 = ~UI.MENU is missing; Infinity UI++ must be installed correctly first.~
 @33 = ~THIEFSKL.2DA is missing; thief skill point awards cannot be adjusted.~
-@34 = ~Could not safely find Infinity UI++'s thief-skill +/- calls in UI.MENU. No UI changes were installed.~
+@34 = ~Could not safely identify Infinity UI++'s thief-skill controls and unique creation parking/refund loops, or an existing five-point patch was detected. No UI changes were installed.~
 @35 = ~THIEFSKL.2DA does not have the expected START_POINTS / LEVEL_POINTS layout.~
 @36 = ~Sword Coast Stratagems component #4115 is already installed. Do not install both versions of the thief-skill x5 tweak.~
 

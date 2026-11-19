@@ -1,190 +1,107 @@
-ACTION_IF (MOD_IS_INSTALLED ~skills-and-abilities/skills-and-abilities.tp2~ ~710~) OR (MOD_IS_INSTALLED ~skills-and-abilities/skills-and-abilities.tp2~ ~720~) BEGIN
-  PRINT @28
-END
-
-// The original Tweaks Anthology component requires #2090 (remove XP cap).
-// Do not hard-block here because the cap can be removed by another mod or
-// later in the install order, but make the requirement explicit.
-ACTION_IF (NOT MOD_IS_INSTALLED ~cdtweaks/setup-cdtweaks.tp2~ ~2090~) BEGIN
-  PRINT @23
-END
-
-ACTION_IF NOT FILE_EXISTS_IN_GAME ~LUFMC.2DA~ BEGIN
-  COPY_EXISTING ~LUFC0.2DA~ ~override/LUFMC.2DA~
-  APPEND ~LUFMC.2DA~ ~IWTF_FMCP1 * * * 1 99 1 * * *~
-  APPEND ~LUFMC.2DA~ ~IWTF_FMCP2 * * * 1 99 1 * * *~
-  PRINT @29
-END
-
-ACTION_IF NOT FILE_EXISTS_IN_GAME ~LUFMT.2DA~ BEGIN
-  COPY_EXISTING ~LUFT0.2DA~ ~override/LUFMT.2DA~
-  APPEND ~LUFMT.2DA~ ~IWTF_FMTP1 * * * 1 99 1 * * *~
-  PRINT @37
-END
-
-APPEND ~LUFMC.2DA~ ~IWTF_FMCX6 AP_SPCL928 * * 1 99 1 * * *~ UNLESS ~AP_SPCL928~
-APPEND ~LUFMC.2DA~ ~IWTF_FMCX7 AP_SPCL929 * * 1 99 1 AP_SPCL928 * *~ UNLESS ~AP_SPCL929~
-APPEND ~LUFMC.2DA~ ~IWTF_FMCX8 AP_SPCL930 * * 1 99 1 AP_SPCL929 * *~ UNLESS ~AP_SPCL930~
-APPEND ~LUFMT.2DA~ ~IWTF_FMTX6 AP_SPCL928 * * 1 99 1 * * *~ UNLESS ~AP_SPCL928~
-APPEND ~LUFMT.2DA~ ~IWTF_FMTX7 AP_SPCL929 * * 1 99 1 AP_SPCL928 * *~ UNLESS ~AP_SPCL929~
-APPEND ~LUFMT.2DA~ ~IWTF_FMTX8 AP_SPCL930 * * 1 99 1 AP_SPCL929 * *~ UNLESS ~AP_SPCL930~
-
+// Preserve each class's CURRENT route, including S&A #710/#720 additions,
+// instead of cloning an unrelated fighter multiclass table over it.
+ACTION_IF NOT MOD_IS_INSTALLED ~cdtweaks/setup-cdtweaks.tp2~ 2090 BEGIN PRINT @23 END
+ACTION_CLEAR_ARRAY iwtf_triple_sources
 COPY_EXISTING ~LUABBR.2DA~ ~override~
-  COUNT_2DA_COLS luabbr_cols
-  COUNT_2DA_ROWS luabbr_cols luabbr_rows
-  SET found_fmt = 0
-  SET found_fmc = 0
-  FOR (i = 0; i < luabbr_rows; ++i) BEGIN
-    READ_2DA_ENTRY i 0 luabbr_cols luabbr_row
-    PATCH_IF (~%luabbr_row%~ STRING_EQUAL_CASE ~FIGHTER_MAGE_THIEF~) BEGIN
-      SET_2DA_ENTRY i 1 luabbr_cols ~FMT~
-      SET found_fmt = 1
-    END ELSE PATCH_IF (~%luabbr_row%~ STRING_EQUAL_CASE ~FIGHTER_MAGE_CLERIC~) BEGIN
-      SET_2DA_ENTRY i 1 luabbr_cols ~FMC~
-      SET found_fmc = 1
+  COUNT_2DA_ROWS 2 iwtf_triple_routes
+  FOR (iwtf_triple_route = 0; iwtf_triple_route < iwtf_triple_routes; ++iwtf_triple_route) BEGIN
+    READ_2DA_ENTRY iwtf_triple_route 0 2 iwtf_triple_class
+    READ_2DA_ENTRY iwtf_triple_route 1 2 iwtf_triple_abbr
+    TO_UPPER iwtf_triple_class
+    PATCH_IF (~%iwtf_triple_class%~ STRING_EQUAL_CASE ~FIGHTER_MAGE_CLERIC~) OR
+             (~%iwtf_triple_class%~ STRING_EQUAL_CASE ~FIGHTER_MAGE_THIEF~) BEGIN
+      SPRINT $iwtf_triple_sources("%iwtf_triple_class%") ~%iwtf_triple_abbr%~
     END
-  END
-  PATCH_IF (found_fmt = 0) BEGIN
-    PATCH_FAIL @24
-  END
-  PATCH_IF (found_fmc = 0) BEGIN
-    PATCH_FAIL @25
   END
 BUT_ONLY
 
-COPY_EXISTING ~LUFMC.2DA~ ~override~
-    READ_2DA_ENTRIES_NOW ~r2en_lufmc~ 10
-    SET planetar = 0
-    SET dark_planetar = 0
-    SET improved_alacrity = 0
-    SET dragons_breath = 0
-    SET comet = 0
-    FOR (i = 0; i < r2en_lufmc; i += 1) BEGIN
-      READ_2DA_ENTRY_FORMER ~r2en_lufmc~ i 1 old_ability
-      SPRINT new_ability ~~
-      PATCH_IF (~%old_ability%~ STRING_EQUAL_CASE ~GA_SPCL902~) BEGIN
-        PATCH_IF (planetar == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI923~
-          SET planetar = 1
-        END
-      END ELSE PATCH_IF (~%old_ability%~ STRING_EQUAL_CASE ~GA_SPCL903~) BEGIN
-        PATCH_IF (dark_planetar == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI924~
-          SET dark_planetar = 1
-        END
-      END ELSE PATCH_IF (~%old_ability%~ STRING_EQUAL_CASE ~GA_SPCL908~) BEGIN
-        PATCH_IF (improved_alacrity == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI921~
-          SET improved_alacrity = 1
-        END
-      END ELSE PATCH_IF (~%old_ability%~ STRING_EQUAL_CASE ~*~) BEGIN
-        PATCH_IF (dragons_breath == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI922~
-          SET dragons_breath = 1
-        END ELSE PATCH_IF (comet == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI925~
-          SET comet = 1
-        END
+ACTION_FOR_EACH iwtf_triple_class IN FIGHTER_MAGE_CLERIC FIGHTER_MAGE_THIEF BEGIN
+  ACTION_IF NOT VARIABLE_IS_SET $iwtf_triple_sources("%iwtf_triple_class%") BEGIN
+    FAIL ~Missing %iwtf_triple_class% route in LUABBR.2DA.~
+  END
+  OUTER_SPRINT iwtf_triple_source $iwtf_triple_sources("%iwtf_triple_class%")
+  OUTER_SPRINT iwtf_triple_dest ~FMC~
+  ACTION_IF (~%iwtf_triple_class%~ STRING_EQUAL ~FIGHTER_MAGE_THIEF~) BEGIN OUTER_SPRINT iwtf_triple_dest ~FMT~ END
+  ACTION_IF (~%iwtf_triple_source%~ STRING_MATCHES_REGEXP "^[A-Za-z0-9_#!~-]+$" != 0) BEGIN
+    FAIL ~Unsupported %iwtf_triple_class% HLA table identifier.~
+  END
+  ACTION_IF NOT FILE_EXISTS_IN_GAME ~LU%iwtf_triple_source%.2DA~ BEGIN
+    FAIL ~Missing currently routed HLA table LU%iwtf_triple_source%.2DA for %iwtf_triple_class%.~
+  END
+
+  COPY_EXISTING ~LU%iwtf_triple_source%.2DA~ ~override/LU%iwtf_triple_dest%.2DA~
+    LPF IWTF_COMPACT_HLA_TABLE END
+    // Preserve the original triple-class substitutions. Only replace an old
+    // donor if its Mage counterpart is absent, avoiding duplicate HLA picks.
+    CLEAR_ARRAY iwtf_triple_replacements
+    DEFINE_ASSOCIATIVE_ARRAY iwtf_triple_replacements BEGIN
+      GA_SPCL902 => GA_SPWI923
+      GA_SPCL903 => GA_SPWI924
+      GA_SPCL908 => GA_SPWI921
+    END
+    PATCH_IF (~%iwtf_triple_dest%~ STRING_EQUAL ~FMT~) BEGIN
+      DEFINE_ASSOCIATIVE_ARRAY iwtf_triple_replacements BEGIN
+        GA_SPCL918   => GA_SPWI920
+        GA_RR#ALCHT  => GA_SPWI920
+        GA_SPCL919   => GA_SPWI925
+        GA_RR#THL01  => GA_SPWI925
       END
-      PATCH_IF (STRING_LENGTH ~%new_ability%~ > 0) BEGIN
-        SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 1 ~%new_ability%~
-        SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 2 ~*~
-        SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 3 ~*~
-        SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 4 ~32~
-        SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 5 ~99~
-        SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 6 ~1~
-        SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 7 ~*~
-        PATCH_IF (~%new_ability%~ STRING_EQUAL_CASE ~GA_SPWI923~) BEGIN
-          SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 8 ~GA_SPWI924~
-          SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 9 ~ALL_EVIL~
-        END ELSE PATCH_IF (~%new_ability%~ STRING_EQUAL_CASE ~GA_SPWI924~) BEGIN
-          SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 8 ~GA_SPWI923~
-          SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 9 ~ALL_GOOD~
-        END ELSE BEGIN
-          SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 8 ~*~
-          SET_2DA_ENTRY_LATER ~s2el_lufmc~ i 9 ~*~
+    END
+    PHP_EACH iwtf_triple_replacements AS iwtf_triple_old => iwtf_triple_new BEGIN
+      COUNT_2DA_ROWS 10 iwtf_triple_rows
+      SET iwtf_triple_found = 0
+      FOR (iwtf_triple_row = 0; iwtf_triple_row < iwtf_triple_rows; ++iwtf_triple_row) BEGIN
+        READ_2DA_ENTRY iwtf_triple_row 1 10 iwtf_triple_action
+        PATCH_IF (~%iwtf_triple_action%~ STRING_EQUAL_CASE ~%iwtf_triple_new%~) BEGIN SET iwtf_triple_found = 1 END
+      END
+      PATCH_IF NOT iwtf_triple_found BEGIN
+        FOR (iwtf_triple_row = 0; iwtf_triple_row < iwtf_triple_rows; ++iwtf_triple_row) BEGIN
+          READ_2DA_ENTRY iwtf_triple_row 1 10 iwtf_triple_action
+          PATCH_IF (~%iwtf_triple_action%~ STRING_EQUAL_CASE ~%iwtf_triple_old%~) AND NOT iwtf_triple_found BEGIN
+            SET_2DA_ENTRY iwtf_triple_row 1 10 ~%iwtf_triple_new%~
+            SET_2DA_ENTRY iwtf_triple_row 2 10 ~*~
+            SET_2DA_ENTRY iwtf_triple_row 3 10 ~*~
+            SET_2DA_ENTRY iwtf_triple_row 4 10 ~32~
+            SET_2DA_ENTRY iwtf_triple_row 5 10 ~99~
+            SET_2DA_ENTRY iwtf_triple_row 6 10 ~1~
+            SET_2DA_ENTRY iwtf_triple_row 7 10 ~*~
+            SET_2DA_ENTRY iwtf_triple_row 8 10 ~*~
+            SET_2DA_ENTRY iwtf_triple_row 9 10 ~*~
+            PATCH_IF (~%iwtf_triple_new%~ STRING_EQUAL ~GA_SPWI923~) BEGIN
+              SET_2DA_ENTRY iwtf_triple_row 8 10 ~GA_SPWI924~
+              SET_2DA_ENTRY iwtf_triple_row 9 10 ~ALL_EVIL~
+            END ELSE PATCH_IF (~%iwtf_triple_new%~ STRING_EQUAL ~GA_SPWI924~) BEGIN
+              SET_2DA_ENTRY iwtf_triple_row 8 10 ~GA_SPWI923~
+              SET_2DA_ENTRY iwtf_triple_row 9 10 ~ALL_GOOD~
+            END
+            SET iwtf_triple_found = 1
+          END
         END
       END
     END
-    SET_2DA_ENTRIES_NOW ~s2el_lufmc~ 10
+    PATCH_FOR_EACH iwtf_triple_extra IN SPCL928 SPCL929 SPCL930 BEGIN
+      SPRINT iwtf_triple_req ~*~
+      PATCH_IF (~%iwtf_triple_extra%~ STRING_EQUAL ~SPCL929~) BEGIN SPRINT iwtf_triple_req ~AP_SPCL928~ END
+      PATCH_IF (~%iwtf_triple_extra%~ STRING_EQUAL ~SPCL930~) BEGIN SPRINT iwtf_triple_req ~AP_SPCL929~ END
+      LPF IWTF_ADD_TRIPLE_HLA STR_VAR ability = EVAL ~AP_%iwtf_triple_extra%~ minimum = ~1~ requires = EVAL ~%iwtf_triple_req%~ END
+    END
+    LPF IWTF_ADD_TRIPLE_HLA STR_VAR ability = ~GA_SPWI921~ END
+    LPF IWTF_ADD_TRIPLE_HLA STR_VAR ability = ~GA_SPWI922~ END
+    LPF IWTF_ADD_TRIPLE_HLA STR_VAR ability = ~GA_SPWI923~ excludes = ~GA_SPWI924~ alignment = ~ALL_EVIL~ END
+    LPF IWTF_ADD_TRIPLE_HLA STR_VAR ability = ~GA_SPWI924~ excludes = ~GA_SPWI923~ alignment = ~ALL_GOOD~ END
+    LPF IWTF_ADD_TRIPLE_HLA STR_VAR ability = ~GA_SPWI925~ END
+    PATCH_IF (~%iwtf_triple_dest%~ STRING_EQUAL ~FMT~) BEGIN
+      LPF IWTF_ADD_TRIPLE_HLA STR_VAR ability = ~GA_SPWI920~ END
+    END
     PRETTY_PRINT_2DA
 
-APPEND ~LUFMC.2DA~ ~IWTF_FMCA1 GA_SPWI921 * * 32 99 1 * * *~ UNLESS ~GA_SPWI921~
-APPEND ~LUFMC.2DA~ ~IWTF_FMCA2 GA_SPWI922 * * 32 99 1 * * *~ UNLESS ~GA_SPWI922~
-APPEND ~LUFMC.2DA~ ~IWTF_FMCA3 GA_SPWI923 * * 32 99 1 * GA_SPWI924 ALL_EVIL~ UNLESS ~GA_SPWI923~
-APPEND ~LUFMC.2DA~ ~IWTF_FMCA4 GA_SPWI924 * * 32 99 1 * GA_SPWI923 ALL_GOOD~ UNLESS ~GA_SPWI924~
-APPEND ~LUFMC.2DA~ ~IWTF_FMCA5 GA_SPWI925 * * 32 99 1 * * *~ UNLESS ~GA_SPWI925~
-
-COPY_EXISTING ~LUFMT.2DA~ ~override~
-    READ_2DA_ENTRIES_NOW ~r2en_lufmt~ 10
-    SET planetar = 0
-    SET dark_planetar = 0
-    SET improved_alacrity = 0
-    SET dragons_breath = 0
-    SET energy_blades = 0
-    SET comet = 0
-    FOR (i = 0; i < r2en_lufmt; i += 1) BEGIN
-      READ_2DA_ENTRY_FORMER ~r2en_lufmt~ i 1 old_ability
-      SPRINT new_ability ~~
-      PATCH_IF (~%old_ability%~ STRING_EQUAL_CASE ~GA_SPCL902~) BEGIN
-        PATCH_IF (planetar == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI923~
-          SET planetar = 1
-        END
-      END ELSE PATCH_IF (~%old_ability%~ STRING_EQUAL_CASE ~GA_SPCL903~) BEGIN
-        PATCH_IF (dark_planetar == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI924~
-          SET dark_planetar = 1
-        END
-      END ELSE PATCH_IF (~%old_ability%~ STRING_EQUAL_CASE ~GA_SPCL908~) BEGIN
-        PATCH_IF (improved_alacrity == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI921~
-          SET improved_alacrity = 1
-        END
-      END ELSE PATCH_IF ((~%old_ability%~ STRING_EQUAL_CASE ~GA_SPCL918~) OR
-                     (~%old_ability%~ STRING_EQUAL_CASE ~GA_RR#ALCHT~)) BEGIN
-        PATCH_IF (energy_blades == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI920~
-          SET energy_blades = 1
-        END
-      END ELSE PATCH_IF ((~%old_ability%~ STRING_EQUAL_CASE ~GA_SPCL919~) OR
-                     (~%old_ability%~ STRING_EQUAL_CASE ~GA_RR#THL01~)) BEGIN
-        PATCH_IF (comet == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI925~
-          SET comet = 1
-        END
-      END ELSE PATCH_IF (~%old_ability%~ STRING_EQUAL_CASE ~*~) BEGIN
-        PATCH_IF (dragons_breath == 0) BEGIN
-          SPRINT new_ability ~GA_SPWI922~
-          SET dragons_breath = 1
-        END
-      END
-      PATCH_IF (STRING_LENGTH ~%new_ability%~ > 0) BEGIN
-        SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 1 ~%new_ability%~
-        SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 2 ~*~
-        SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 3 ~*~
-        SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 4 ~32~
-        SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 5 ~99~
-        SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 6 ~1~
-        SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 7 ~*~
-        PATCH_IF (~%new_ability%~ STRING_EQUAL_CASE ~GA_SPWI923~) BEGIN
-          SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 8 ~GA_SPWI924~
-          SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 9 ~ALL_EVIL~
-        END ELSE PATCH_IF (~%new_ability%~ STRING_EQUAL_CASE ~GA_SPWI924~) BEGIN
-          SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 8 ~GA_SPWI923~
-          SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 9 ~ALL_GOOD~
-        END ELSE BEGIN
-          SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 8 ~*~
-          SET_2DA_ENTRY_LATER ~s2el_lufmt~ i 9 ~*~
-        END
+  COPY_EXISTING ~LUABBR.2DA~ ~override~
+    COUNT_2DA_ROWS 2 iwtf_triple_routes
+    FOR (iwtf_triple_route = 0; iwtf_triple_route < iwtf_triple_routes; ++iwtf_triple_route) BEGIN
+      READ_2DA_ENTRY iwtf_triple_route 0 2 iwtf_triple_route_class
+      PATCH_IF (~%iwtf_triple_route_class%~ STRING_EQUAL_CASE ~%iwtf_triple_class%~) BEGIN
+        SET_2DA_ENTRY iwtf_triple_route 1 2 ~%iwtf_triple_dest%~
       END
     END
-    SET_2DA_ENTRIES_NOW ~s2el_lufmt~ 10
-    PRETTY_PRINT_2DA
-
-APPEND ~LUFMT.2DA~ ~IWTF_FMTA1 GA_SPWI920 * * 32 99 1 * * *~ UNLESS ~GA_SPWI920~
-APPEND ~LUFMT.2DA~ ~IWTF_FMTA2 GA_SPWI921 * * 32 99 1 * * *~ UNLESS ~GA_SPWI921~
-APPEND ~LUFMT.2DA~ ~IWTF_FMTA3 GA_SPWI922 * * 32 99 1 * * *~ UNLESS ~GA_SPWI922~
-APPEND ~LUFMT.2DA~ ~IWTF_FMTA4 GA_SPWI923 * * 32 99 1 * GA_SPWI924 ALL_EVIL~ UNLESS ~GA_SPWI923~
-APPEND ~LUFMT.2DA~ ~IWTF_FMTA5 GA_SPWI924 * * 32 99 1 * GA_SPWI923 ALL_GOOD~ UNLESS ~GA_SPWI924~
-APPEND ~LUFMT.2DA~ ~IWTF_FMTA6 GA_SPWI925 * * 32 99 1 * * *~ UNLESS ~GA_SPWI925~
+  BUT_ONLY
+END

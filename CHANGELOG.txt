@@ -1,6 +1,17 @@
 IWDEE Tweaks and Fixes - Changelog
 ==================================
 
+v0.4.1 (2026-11-19)
+-----------------
+- Replaced component #2's unguarded five-call loops with a Lua helper that rechecks the native clickability, remaining pool and 250-point allocation ceiling before every one-point call. Partial final steps are allowed; native racial/class minima remain authoritative.
+- Fixed Infinity UI++'s creation-screen parking/refund path for high-level characters: temporarily distribute large pools across multiple eligible skills and refund exactly the points parked in each one instead of wrapping the first skill's byte-sized value.
+- Resolve THIEFSKL award columns by name, including the native two-column layout; preserve negative sentinel values and extra mod columns.
+- Preserve S&A #600's native HLA suppression and feat-driven advancement when installing the IWDEE HLA component after the feat system.
+- Refresh the existing S&A #600 HLA catalog after components #0/#8/#1/#4 change HLA routes, policies or spell descriptions, retaining its class/kit symbol maps and rejecting malformed policies with WeiDU rollback.
+- Rebuild triple-class tables from their active class routes, preserving S&A/custom HLA additions. Insert missing abilities before the empty end-of-list marker, compact late real rows, and prevent duplicate Mage abilities.
+- Preserve an existing MOIWD01 marker rather than overwriting it.
+- Added executable Lua regression tests and real WeiDU installation fixtures for the current upstream/fork UI, S&A feat UI patch and Skald resources, boundary cases, reinstall/uninstall and rollback behavior. These checks do not replace in-game validation.
+
 v0.4
 -----------------
 - Added component #10: Chromatic Dye Kit. Adds a reusable item to Pomab's Easthaven store that can recolor Metal / buckles / decorations, Skin, Leather / straps / robe trim, Armor / major robe trim, and Hair.

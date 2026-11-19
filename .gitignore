@@ -1,0 +1,4 @@
+IWDEE-Tweaks-and-Fixes/backup/
+__pycache__/
+*.pyc
+*.DEBUG

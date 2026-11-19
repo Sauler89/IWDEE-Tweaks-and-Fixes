@@ -1,62 +1,63 @@
-// Infinity UI++-safe equivalent of SCS accelerate_thief_levelling.tpa.
-// Patch only the current-skill +/- calls. Calls that use thief_skill[1]
-// for IWDEE setup bookkeeping are intentionally left untouched.
+// Patch only user-facing calls. The creation-screen parking/refund loops
+// have separate, bounded handling and must never become five-point calls.
 COPY_EXISTING ~UI.MENU~ ~override~
   COUNT_REGEXP_INSTANCES ~createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill\[currentChargenThiefSkill\].id, true)~ thief_plus_calls
   COUNT_REGEXP_INSTANCES ~createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill\[currentChargenThiefSkill\].id, false)~ thief_minus_calls
-
-  PATCH_IF ((thief_plus_calls = 0) || (thief_minus_calls = 0)) BEGIN
+  COUNT_REGEXP_INSTANCES ~rgIwdSkillPoints = chargen.extraSkillPoints - 0[ %TAB%%LNL%%MNL%%WNL%]+for index = 1, rgIwdSkillPoints, 1 do[ %TAB%%LNL%%MNL%%WNL%]+createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill\[1\].id, true)[ %TAB%%LNL%%MNL%%WNL%]+end~ thief_stage_calls
+  COUNT_REGEXP_INSTANCES ~for index = 1, rgIwdSkillPoints, 1 do[ %TAB%%LNL%%MNL%%WNL%]+createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill\[1\].id, false)[ %TAB%%LNL%%MNL%%WNL%]+end~ thief_refund_calls
+  PATCH_IF ((thief_plus_calls = 0) OR (thief_minus_calls = 0) OR
+            (thief_stage_calls != 1) OR (thief_refund_calls != 1) OR
+            (INDEX_BUFFER (~iwtfThiefSkillStep~) >= 0)) BEGIN
     PATCH_FAIL @34
   END
-
   REPLACE_TEXTUALLY
     ~createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill\[currentChargenThiefSkill\].id, true)~
-    ~for dwSkillStep = 1, 5 do createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill[ currentChargenThiefSkill ].id, true) end~
-
+    ~iwtfThiefSkillStep(true)~
   REPLACE_TEXTUALLY
     ~createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill\[currentChargenThiefSkill\].id, false)~
-    ~for dwSkillStep = 1, 5 do createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill[ currentChargenThiefSkill ].id, false) end~
-
-  PATCH_PRINT ~Infinity UI++ thief-skill calls patched safely: plus=%thief_plus_calls%, minus=%thief_minus_calls%.~
+    ~iwtfThiefSkillStep(false)~
+  REPLACE_TEXTUALLY
+    ~rgIwdSkillPoints = chargen.extraSkillPoints - 0[ %TAB%%LNL%%MNL%%WNL%]+for index = 1, rgIwdSkillPoints, 1 do[ %TAB%%LNL%%MNL%%WNL%]+createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill\[1\].id, true)[ %TAB%%LNL%%MNL%%WNL%]+end~
+    ~if not iwtfStageThiefSkills() then return end~
+  REPLACE_TEXTUALLY
+    ~for index = 1, rgIwdSkillPoints, 1 do[ %TAB%%LNL%%MNL%%WNL%]+createCharScreen:OnThiefSkillPlusMinusButtonClick(chargen.thief_skill\[1\].id, false)[ %TAB%%LNL%%MNL%%WNL%]+end~
+    ~if not iwtfUnstageThiefSkills() then return end~
+  PATCH_PRINT ~Infinity UI++ thief-skill calls patched: plus=%thief_plus_calls%, minus=%thief_minus_calls%; bounded creation parking/refund enabled.~
 BUT_ONLY
 
-// Match SCS behavior for point awards too: START_POINTS and LEVEL_POINTS are
-// rounded to the nearest multiple of five (remainders 0-2 down, 3-4 up).
-// THIEFSKL.2DA's standard layout is row label, START_POINTS, LEVEL_POINTS.
+COPY ~IWDEE-Tweaks-and-Fixes/lua/IWTFTHF.lua~ ~override/IWTFTHF.lua~
+APPEND ~UI.MENU~ ~
+`
+Infinity_DoFile('IWTFTHF')
+`
+~
+
+// Resolve columns by name; preserve extra columns, zero awards and negative
+// values used to disable class progression.
 COPY_EXISTING ~THIEFSKL.2DA~ ~override~
   COUNT_2DA_COLS thief_cols
-  PATCH_IF (thief_cols < 3) BEGIN
-    PATCH_FAIL @35
+  PATCH_IF (thief_cols < 3) BEGIN PATCH_FAIL @35 END
+  SET thief_start_col = 0
+  SET thief_level_col = 0
+  SET thief_header_row = 0
+  READ_2DA_ENTRY 0 0 (thief_cols - 1) thief_header_first
+  PATCH_IF (~%thief_header_first%~ STRING_EQUAL_CASE ~2DA~) BEGIN SET thief_header_row = 1 END
+  FOR (thief_col = 0; thief_col < (thief_cols - 1); ++thief_col) BEGIN
+    READ_2DA_ENTRY thief_header_row thief_col (thief_cols - 1) thief_header
+    PATCH_IF (~%thief_header%~ STRING_EQUAL_CASE ~START_POINTS~) BEGIN SET thief_start_col = thief_col + 1 END
+    PATCH_IF (~%thief_header%~ STRING_EQUAL_CASE ~LEVEL_POINTS~) BEGIN SET thief_level_col = thief_col + 1 END
   END
+  PATCH_IF (thief_start_col = 0) OR (thief_level_col = 0) BEGIN PATCH_FAIL @35 END
   COUNT_2DA_ROWS thief_cols thief_rows
   FOR (thief_row = 0; thief_row < thief_rows; ++thief_row) BEGIN
-    READ_2DA_ENTRY thief_row 1 thief_cols thief_start
-    READ_2DA_ENTRY thief_row 2 thief_cols thief_level
-
-    PATCH_IF IS_AN_INT thief_start BEGIN
-      SET thief_rem = thief_start MODULO 5
-      PATCH_IF (thief_rem > 0) BEGIN
-        SET thief_rounded = ((thief_start / 5) * 5) + ((thief_rem >= 3) ? 5 : 0)
-        SET_2DA_ENTRY thief_row 1 thief_cols thief_rounded
-      END
-    END
-
-    PATCH_IF IS_AN_INT thief_level BEGIN
-      SET thief_rem = thief_level MODULO 5
-      PATCH_IF (thief_rem > 0) BEGIN
-        SET thief_rounded = ((thief_level / 5) * 5) + ((thief_rem >= 3) ? 5 : 0)
-        SET_2DA_ENTRY thief_row 2 thief_cols thief_rounded
+    PATCH_FOR_EACH thief_award_col IN ~%thief_start_col%~ ~%thief_level_col%~ BEGIN
+      READ_2DA_ENTRY thief_row thief_award_col thief_cols thief_award
+      PATCH_IF IS_AN_INT thief_award BEGIN
+        PATCH_IF (thief_award > 0) BEGIN
+          SET thief_rounded = ((thief_award + 2) / 5) * 5
+          SET_2DA_ENTRY thief_row thief_award_col thief_cols thief_rounded
+        END
       END
     END
   END
 BUT_ONLY
-
-/*************************************************************************/
-// Optional component 3: Tweaks Anthology #2340 adaptation for IWDEE
-// Remove Summoning Cap for Celestials (Planetars and Devas)
-//
-// Enhanced Edition engines externalize the celestial cap in SUMMLIMT.2DA.
-// Tweaks Anthology sets the CELESTIAL limit to 999 when this table exists.
-// IWDEE is excluded by TA's component-level game check, so this component
-// applies the same table-level behavior specifically to IWDEE.
-/*************************************************************************/

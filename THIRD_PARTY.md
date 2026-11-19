@@ -8,6 +8,8 @@ IWDEE Tweaks and Fixes includes compatibility work and adaptations inspired by e
 
 IWDEE Tweaks and Fixes component #0 interoperates with the IWDEE HLA conventions used by Skills and Abilities, including compatibility markers and install-order expectations for Skills and Abilities components #710 and #720.
 
+The v0.4.1 adapter also reads the installed HLA tables and refreshes the policy fields expected by S&A #600's `SAF_InstalledHLA` catalog, while preserving its class/kit symbol maps and feat advancement budget. Its table schema and marker names are used for interoperability. The regression tests accept separately supplied S&A sources and resources; none are bundled.
+
 No Skills and Abilities files are redistributed by IWDEE Tweaks and Fixes.
 
 ## Tweaks Anthology

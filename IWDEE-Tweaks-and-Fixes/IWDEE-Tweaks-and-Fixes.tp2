@@ -1,5 +1,5 @@
 /*************************************************************************/
-// IWDEE Tweaks and Fixes v0.4
+// IWDEE Tweaks and Fixes v0.4.1
 //
 // Component 0: Enable BG2-style HLAs in IWDEE
 // Component 1: Expanded Triple-Class HLA Tables
@@ -18,7 +18,11 @@
 
 BACKUP ~IWDEE-Tweaks-and-Fixes/backup~
 AUTHOR ~Sauler~
-VERSION ~v0.4~
+VERSION ~v0.4.1~
+
+ALWAYS
+  INCLUDE ~IWDEE-Tweaks-and-Fixes/lib/hla_compat.tpa~
+END
 
 LANGUAGE ~English~
          ~english~
@@ -35,6 +39,7 @@ REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~SW1H01.ITM~ @5
 REQUIRE_PREDICATE !(MOD_IS_INSTALLED ~skills-and-abilities/skills-and-abilities.tp2~ ~730~) @8
 INCLUDE ~IWDEE-Tweaks-and-Fixes/components/component0.tpa~
 INCLUDE ~IWDEE-Tweaks-and-Fixes/components/component0_bw_hla_fix.tpa~
+LAF IWTF_REFRESH_FEAT_HLAS END
 
 BEGIN @16 DESIGNATED 8
 SUBCOMPONENT @14
@@ -63,14 +68,16 @@ INCLUDE ~IWDEE-Tweaks-and-Fixes/components/component0_bw_hla_fix.tpa~
 INCLUDE ~IWDEE-Tweaks-and-Fixes/components/component0_rr_thief_hla.tpa~
 INCLUDE ~IWDEE-Tweaks-and-Fixes/components/component0_rr_shadowdancer_hla.tpa~
 INCLUDE ~IWDEE-Tweaks-and-Fixes/components/component0_rr_bard_shared_hla.tpa~
+LAF IWTF_REFRESH_FEAT_HLAS END
 
 BEGIN @20 DESIGNATED 1
 REQUIRE_PREDICATE (GAME_IS ~iwdee~) @1
-REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~MOHLA01.ITM~ @21
+REQUIRE_PREDICATE ((FILE_EXISTS_IN_GAME ~MOHLA01.ITM~) OR (MOD_IS_INSTALLED ~skills-and-abilities/skills-and-abilities.tp2~ 600)) @21
 REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~LUABBR.2DA~ @22
 REQUIRE_PREDICATE ((FILE_EXISTS_IN_GAME ~LUFMC.2DA~) OR (FILE_EXISTS_IN_GAME ~LUFC0.2DA~)) @26
 REQUIRE_PREDICATE ((FILE_EXISTS_IN_GAME ~LUFMT.2DA~) OR (FILE_EXISTS_IN_GAME ~LUFT0.2DA~)) @27
 INCLUDE ~IWDEE-Tweaks-and-Fixes/components/component1.tpa~
+LAF IWTF_REFRESH_FEAT_HLAS END
 
 BEGIN @30 DESIGNATED 2
 REQUIRE_PREDICATE (GAME_IS ~iwdee~) @1
@@ -88,11 +95,12 @@ INCLUDE ~IWDEE-Tweaks-and-Fixes/components/component3.tpa~
 
 BEGIN @50 DESIGNATED 4
 REQUIRE_PREDICATE (GAME_IS ~iwdee~) @1
-REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~MOHLA01.ITM~ @21
+REQUIRE_PREDICATE ((FILE_EXISTS_IN_GAME ~MOHLA01.ITM~) OR (MOD_IS_INSTALLED ~skills-and-abilities/skills-and-abilities.tp2~ 600)) @21
 REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~SPCL920.SPL~ @51
 REQUIRE_PREDICATE FILE_EXISTS_IN_GAME ~#BARD1.SPL~ @52
 REQUIRE_PREDICATE !(FILE_EXISTS_IN_GAME ~#BARD7.SPL~) @56
 INCLUDE ~IWDEE-Tweaks-and-Fixes/components/component4.tpa~
+LAF IWTF_REFRESH_FEAT_HLAS END
 
 BEGIN @70 DESIGNATED 5
 REQUIRE_PREDICATE (GAME_IS ~iwdee~) @1
